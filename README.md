@@ -9,6 +9,7 @@
 [![Vercel](https://img.shields.io/badge/Vercel-Live%20App-black?style=for-the-badge&logo=vercel)](https://phatter-ngocphat003.vercel.app)
 [![Render](https://img.shields.io/badge/Render-Live%20API-46E3B7?style=for-the-badge&logo=render&logoColor=black)](https://phatter-api.onrender.com)
 [![Neon](https://img.shields.io/badge/NeonDB-Serverless%20Postgres-00E599?style=for-the-badge&logo=postgresql&logoColor=black)](https://neon.tech)
+[![CI](https://github.com/NgocPhat003/Phatter/actions/workflows/ci.yml/badge.svg)](https://github.com/NgocPhat003/Phatter/actions/workflows/ci.yml)
 
 <br/>
 
@@ -23,9 +24,47 @@
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat&logo=vite)](https://vite.dev)
 [![PNPM](https://img.shields.io/badge/pnpm-Workspaces-F69220?style=flat&logo=pnpm&logoColor=white)](https://pnpm.io)
 
-[Live Demo](#-live-demo--demo-accounts) · [Features](#-features) · [Architecture](#-architecture) · [Getting Started](#-getting-started) · [API Reference](#-api-reference)
+[Live Demo](#-live-demo--demo-accounts) · [Quality Engineering](#-quality-engineering--test-automation) · [Features](#-features) · [Architecture](#-architecture) · [Getting Started](#-getting-started) · [API Reference](#-api-reference)
 
 </div>
+
+---
+
+## 🧪 Quality Engineering & Test Automation
+
+Phatter is tested across the full test pyramid, and every layer runs automatically in CI on each pull request.
+
+```
+                ┌───────────────────────────┐
+                │  Performance · Grafana k6 │  smoke · 50-VU load · auth spike, with p95/p99 SLAs
+              ┌─┴───────────────────────────┴─┐
+              │  E2E · Playwright (OOP POM)   │  Chromium desktop + Pixel 5 mobile, two-browser real-time chat
+            ┌─┴───────────────────────────────┴─┐
+            │  API contracts · SQL integrity    │  Playwright APIRequestContext · raw SQL on PostgreSQL 16
+          ┌─┴───────────────────────────────────┴─┐
+          │  Unit & integration · Vitest          │  Zod schemas, JWT/SHA-256, middleware, CORS, stores
+          └───────────────────────────────────────┘
+```
+
+| Layer | Tooling | Tests | Highlights |
+|---|---|---|---|
+| Unit + mocked integration | Vitest, Supertest, Testing Library | 106 | shared Zod schemas, token crypto, security config, socket lifecycle |
+| SQL integrity | Vitest + `pg` on real PostgreSQL | 19 | `23505` / `23503` / `23502`, cascade graphs, token-family revocation; each test rolled back |
+| API contracts | Playwright `APIRequestContext` | 13 | cookie flags, refresh-token **replay detection**, 403 ownership, CORS boundary, no user enumeration |
+| E2E UI | Playwright Page Object Model | 19 × 2 viewports | cold-start shield via `page.route()`, ConfirmModal, history sync, **two-browser Socket.io chat** |
+| Performance | Grafana k6 | 3 scripts | staged VUs, custom `Trend`/`Rate` metrics, CI-failing thresholds |
+
+**Framework design (`tests/e2e`):** an abstract `BasePage` is extended by `LoginPage`, `FeedPage` and `MessagesPage`. Pages are composed from component objects (`SidebarNav`, `PostCard`, `ConfirmDialog`). Fixtures from `test.extend` inject dependencies, and a typed `ApiClient` seeds data API-first. A `setup` project persists auth with `storageState`. Every test creates its own users, so the suite runs fully in parallel.
+
+**Bugs this suite has found and fixed:** a same-second refresh-token collision that made login return 500, Socket.io connections being force-closed by a duplicate CONNECT, messages sent over the HTTP fallback not arriving in real time, an over-broad CORS allowlist, and a mock-OAuth backdoor in production. Each fix has a regression test that fails without it. See the [Defect Log](docs/qa/DEFECT_LOG.md).
+
+📄 [Master Test Plan](docs/qa/TEST_PLAN.md) · 🧭 [Traceability Matrix](docs/qa/TEST_CASES.md) ([CSV](docs/qa/test-cases.csv)) · 🐞 [Defect Log & RCA](docs/qa/DEFECT_LOG.md) · ⚡ [Performance guide](tests/performance/README.md)
+
+```bash
+pnpm test        # Vitest (offline, ~10s)
+pnpm test:db     # SQL integrity, needs TEST_DATABASE_URL
+pnpm test:e2e    # Playwright API + desktop + mobile (stack running)
+```
 
 ---
 
@@ -70,7 +109,7 @@ You can test the application instantly with the **Guest Sandbox** (no account re
 ### 🌐 OAuth 2.0 Social Login
 - **GitHub** and **Google** OAuth flows with dynamic callback derivation
 - Auto-generated unique usernames for social accounts
-- Development Mock-OAuth bypass for rapid testing
+- Development Mock-OAuth bypass for rapid testing (disabled in production unless `ENABLE_MOCK_OAUTH=true`)
 
 ### 🏠 Feeds & Posts
 - **Global feed** (all posts) and **Following feed** (only followed users)
@@ -161,13 +200,11 @@ src/
 │   ├── bookmarks/
 │   ├── follows/
 │   ├── users/          ← Profile, directory
-│   ├── messages/       ← DM persistence & Socket.io engine
-│   ├── conversations/  ← Conversation list
+│   ├── messages/       ← DM persistence, conversation list & Socket.io engine
 │   ├── notifications/  ← Fan-out on write
-│   ├── tags/           ← Hashtag trending
 │   └── uploads/        ← Cloudinary integration
 └── shared/
-    ├── config/         ← Fail-fast env.ts, jwt.config.ts, cloudinary.config.ts
+    ├── config/         ← Fail-fast env.ts, cors.ts (exact-match allowlist), jwt.config.ts, cloudinary.config.ts
     ├── errors/         ← toAppError.ts (ZodError to structured response)
     ├── middleware/     ← auth.middleware.ts, errorHandler.ts, validate.middleware.ts
     └── utils/          ← tokens.util.ts, jwt.util.ts
@@ -258,11 +295,10 @@ cp apps/client/.env.example apps/client/.env
 # Database
 DATABASE_URL="postgresql://user:password@your-neon-host/phatter?sslmode=require"
 
-# JWT Secrets (use long random strings — e.g. openssl rand -base64 64)
-ACCESS_TOKEN_SECRET="your-access-token-secret"
-REFRESH_TOKEN_SECRET="your-refresh-token-secret"
-ACCESS_TOKEN_EXPIRY="15m"
-REFRESH_TOKEN_EXPIRY="7d"
+# JWT secrets (generate each with: openssl rand -hex 32)
+# Production refuses to boot if they are missing, < 32 chars, or identical.
+JWT_SECRET="your-access-token-secret"
+JWT_REFRESH_SECRET="your-refresh-token-secret"
 
 # Cloudinary
 CLOUDINARY_CLOUD_NAME="your-cloud-name"
@@ -272,15 +308,17 @@ CLOUDINARY_API_SECRET="your-api-secret"
 # OAuth — GitHub
 GITHUB_CLIENT_ID="your-github-client-id"
 GITHUB_CLIENT_SECRET="your-github-client-secret"
-GITHUB_CALLBACK_URL="http://localhost:3000/api/auth/github/callback"
 
 # OAuth — Google
 GOOGLE_CLIENT_ID="your-google-client-id"
 GOOGLE_CLIENT_SECRET="your-google-client-secret"
-GOOGLE_CALLBACK_URL="http://localhost:3000/api/auth/google/callback"
+# Callback URLs are derived from SERVER_URL (or the request host): <SERVER_URL>/api/auth/{github,google}/callback
+SERVER_URL=""
 
 # App
-CLIENT_URL="http://localhost:5173"
+CLIENT_ORIGIN="http://localhost:5173"
+CORS_EXTRA_ORIGINS=""          # comma-separated exact origins, e.g. Vercel preview URLs
+ENABLE_MOCK_OAUTH="false"      # mock social login is always on outside production
 PORT=3000
 ```
 
@@ -290,11 +328,17 @@ PORT=3000
 VITE_SERVER_URL="http://localhost:3000"
 ```
 
-### 3. Push the Database Schema
+### 3. Create the Database Schema
 
 ```bash
-pnpm --filter phatter-db exec prisma db push
+# Empty database: create every table from the Prisma 8 contract and sign it
+pnpm --filter phatter-db db:init
+
+# Existing database: apply contract changes
+pnpm --filter phatter-db db:update
 ```
+
+> Prisma 8 has no `prisma db push`; use `db init` / `db update` instead.
 
 ### 4. Run the Development Server
 
@@ -313,25 +357,34 @@ This starts both the client (`http://localhost:5173`) and server (`http://localh
 | `POST` | `/api/auth/register` | Create a new account | — |
 | `POST` | `/api/auth/login` | Login with email + password | — |
 | `POST` | `/api/auth/refresh` | Rotate refresh token, issue new access token | RT cookie |
-| `POST` | `/api/auth/logout` | Revoke session | AT |
+| `POST` | `/api/auth/guest` | Create a guest sandbox session | — |
+| `GET` | `/api/auth/me` | Current user | AT |
+| `POST` | `/api/auth/logout` | Revoke session | RT cookie |
 | `GET` | `/api/auth/github` | Start GitHub OAuth flow | — |
 | `GET` | `/api/auth/google` | Start Google OAuth flow | — |
-| `GET` | `/api/posts` | Get global feed | AT |
+| `GET` | `/api/posts` | Feed (`?feed=following`, `?sort=`, `?tag=`) | optional |
 | `POST` | `/api/posts` | Create a post | AT |
-| `GET` | `/api/posts/following` | Get following feed | AT |
-| `GET` | `/api/posts/:id/comments` | Get comments for a post | AT |
-| `POST` | `/api/comments` | Add a comment or reply | AT |
-| `POST` | `/api/likes` | Like / unlike a post | AT |
-| `GET` | `/api/bookmarks` | Get bookmarked posts | AT |
-| `POST` | `/api/bookmarks` | Bookmark / unbookmark a post | AT |
-| `GET` | `/api/users/:username` | Get user profile | AT |
-| `POST` | `/api/follows` | Follow / unfollow a user | AT |
-| `GET` | `/api/tags/trending` | Get trending hashtags | AT |
-| `GET` | `/api/messages/:partnerUsername` | Get DM history | AT |
-| `GET` | `/api/notifications` | Get notifications | AT |
-| `POST` | `/api/uploads/image` | Upload image to Cloudinary | AT |
+| `DELETE` | `/api/posts/:id` | Delete own post | AT |
+| `GET` | `/api/posts/hashtags/trending` | Trending hashtags | — |
+| `GET` | `/api/comments/:postId` | Comments for a post | optional |
+| `POST` | `/api/comments/:postId` | Add a comment or reply | AT |
+| `DELETE` | `/api/comments/:commentId` | Delete own comment | AT |
+| `POST` | `/api/likes/:postId` | Like / unlike a post | AT |
+| `GET` | `/api/bookmarks` | Bookmarked posts | AT |
+| `POST` | `/api/bookmarks/:postId` | Bookmark / unbookmark a post | AT |
+| `GET` | `/api/users` | User directory | optional |
+| `GET` | `/api/users/:username` | User profile | optional |
+| `PATCH` | `/api/users/me` | Update own profile | AT |
+| `POST` / `DELETE` | `/api/follows/:username` | Follow / unfollow a user | AT |
+| `GET` | `/api/follows/:username/followers` · `/following` | Follow lists | optional |
+| `GET` | `/api/messages/conversations` | Conversation list | AT |
+| `GET` / `POST` | `/api/messages/:partnerId` | DM history / send (HTTP fallback) | AT |
+| `GET` | `/api/notifications` · `/unread-count` | Notifications | AT |
+| `POST` | `/api/notifications/mark-read` | Mark notifications read | AT |
+| `POST` | `/api/uploads` | Upload image to Cloudinary (`image` field) | AT |
+| `GET` | `/api/status` · `/api/health` | Liveness (no DB) · DB health | — |
 
-*AT = Access Token (via cookie) · RT = Refresh Token (via cookie)*
+*AT = Access Token (via cookie) · RT = Refresh Token (via cookie) · optional = works signed-out, personalised when signed-in*
 
 ---
 
@@ -385,6 +438,11 @@ Phatter/
 ├── packages/
 │   ├── db/                     # Prisma schema + client
 │   └── validation/             # Modular Zod schemas & form DTOs
+├── tests/
+│   ├── e2e/                    # Playwright OOP framework: pages, components, fixtures, API client, specs
+│   └── performance/            # Grafana k6 smoke / load / stress scripts
+├── docs/qa/                    # Test plan, RTM (MD + CSV), defect log & RCA
+├── .github/                    # CI + performance workflows, bug report & PR templates
 ├── render.yaml                 # Render Blueprint for backend deployment
 ├── pnpm-workspace.yaml
 └── package.json
