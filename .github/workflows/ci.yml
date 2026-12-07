@@ -1,0 +1,149 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "24"
+
+jobs:
+  # ─── Layer 1: unit + mocked integration, lint, production build ──────────────
+  unit-build:
+    name: Unit & integration (Vitest) · lint · build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version read from package.json "packageManager"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Vitest — validation, server, client
+        run: pnpm test
+
+      - name: ESLint — client test suites
+        run: pnpm --filter client exec eslint src/__tests__
+
+      - name: Production build (validation + client)
+        run: pnpm build
+
+  # ─── Layer 2: real PostgreSQL integrity tests ────────────────────────────────
+  db-tests:
+    name: SQL integrity (PostgreSQL 16)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: phatter_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/phatter_test
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/phatter_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Create schema from Prisma contract
+        run: pnpm --filter phatter-db db:init
+
+      - name: SQL constraint, FK & cascade tests
+        run: pnpm test:db
+
+  # ─── Layer 3: Playwright API + E2E (desktop & mobile) against a local stack ──
+  e2e:
+    name: Playwright (API · Chromium desktop · Mobile Chrome)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: phatter_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/phatter_e2e
+      NODE_ENV: test
+      PORT: "3000"
+      CLIENT_ORIGIN: http://localhost:4173
+      VITE_SERVER_URL: http://localhost:3000
+      E2E_BASE_URL: http://localhost:4173
+      E2E_API_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Generate throwaway JWT secrets for this run
+        run: |
+          echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "JWT_REFRESH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+
+      - name: Create schema from Prisma contract
+        run: pnpm --filter phatter-db db:init
+
+      - name: Build client
+        run: pnpm build
+
+      - name: Start API and client preview
+        run: |
+          nohup pnpm --filter server exec tsx src/index.ts > server.log 2>&1 &
+          nohup pnpm --filter client exec vite preview --port 4173 --strictPort > client.log 2>&1 &
+          for i in $(seq 1 60); do
+            api=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/api/health || true)
+            web=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:4173/ || true)
+            if [ "$api" = "200" ] && [ "$web" = "200" ]; then echo "stack ready"; exit 0; fi
+            sleep 1
+          done
+          echo "stack failed to start"; cat server.log client.log; exit 1
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter @project-phatter/e2e exec playwright install --with-deps chromium
+
+      - name: Run Playwright suites
+        run: pnpm test:e2e
+
+      - name: Upload Playwright report & traces
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            tests/e2e/playwright-report/
+            tests/e2e/test-results/
+            server.log
+            client.log
+          retention-days: 14
