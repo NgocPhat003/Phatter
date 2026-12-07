@@ -109,6 +109,7 @@ export const MainLayout = ({
                 currentActiveView === "timeline" ? styles.activeNavItem : ""
               }`}
               title="Timeline"
+              data-testid="nav-timeline"
               onClick={() => (onGoHome ? onGoHome() : navigate("/"))}
             >
               <Compass size={20} />
@@ -119,6 +120,7 @@ export const MainLayout = ({
                 currentActiveView === "notifications" ? styles.activeNavItem : ""
               }`}
               title="Notifications"
+              data-testid="nav-notifications"
               onClick={() => (onOpenNotifications ? onOpenNotifications() : navigate("/notifications"))}
             >
               <div className={styles.navIconWrapper}>
@@ -136,6 +138,7 @@ export const MainLayout = ({
                 currentActiveView === "hashtags" ? styles.activeNavItem : ""
               }`}
               title="Hashtags"
+              data-testid="nav-hashtags"
               onClick={() => (onOpenHashtags ? onOpenHashtags() : navigate("/hashtags"))}
             >
               <Hash size={20} />
@@ -147,6 +150,7 @@ export const MainLayout = ({
                 currentActiveView === "messages" ? styles.activeNavItem : ""
               }`}
               title="Messages"
+              data-testid="nav-messages"
               onClick={() => (onOpenMessages ? onOpenMessages() : navigate("/messages"))}
             >
               <div className={styles.navIconWrapper}>
@@ -164,6 +168,7 @@ export const MainLayout = ({
                 currentActiveView === "bookmarks" ? styles.activeNavItem : ""
               }`}
               title="Bookmarks"
+              data-testid="nav-bookmarks"
               onClick={() => (onOpenBookmarks ? onOpenBookmarks() : navigate("/bookmarks"))}
             >
               <Bookmark size={20} />
@@ -174,6 +179,7 @@ export const MainLayout = ({
                 currentActiveView === "directory" ? styles.activeNavItem : ""
               }`}
               title="Directory"
+              data-testid="nav-directory"
               onClick={() => (onOpenDirectory ? onOpenDirectory() : navigate("/directory"))}
             >
               <Users size={20} />
@@ -201,6 +207,7 @@ export const MainLayout = ({
             className={styles.utilityBtn}
             onClick={handleLogout}
             title="Log Out"
+            data-testid="nav-logout"
           >
             <LogOut size={18} />
             <span className={styles.utilityLabel}>Log Out</span>

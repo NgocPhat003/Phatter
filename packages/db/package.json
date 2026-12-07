@@ -5,7 +5,8 @@
   "main": "index.ts",
   "types": "index.ts",
   "scripts": {
-    "db:push": "prisma db push",
+    "db:init": "prisma db init",
+    "db:update": "prisma db update",
     "db:seed": "prisma db seed",
     "db:emit": "prisma contract emit",
     "db:plan": "prisma migration plan",

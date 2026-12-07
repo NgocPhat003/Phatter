@@ -1,0 +1,87 @@
+name: Performance (k6)
+
+# Manual only: boots a throwaway stack inside the runner and load-tests it.
+# It never targets the live Render/Neon demo.
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: k6 script to run
+        type: choice
+        default: smoke
+        options: [smoke, api-load, auth-stress, all]
+
+permissions:
+  contents: read
+
+jobs:
+  k6:
+    # Pinned to match ci.yml (ubuntu-latest moved to 26.04; pin OS upgrades deliberately).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: phatter_perf
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/phatter_perf
+      NODE_ENV: test
+      PORT: "3000"
+      BASE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Generate throwaway JWT secrets
+        run: |
+          echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "JWT_REFRESH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+
+      - run: pnpm --filter phatter-db db:init
+
+      - name: Start API
+        run: |
+          nohup pnpm --filter server exec tsx src/index.ts > server.log 2>&1 &
+          for i in $(seq 1 60); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/health || true)" = "200" ] && exit 0
+            sleep 1
+          done
+          cat server.log; exit 1
+
+      - uses: grafana/setup-k6-action@v1
+
+      - name: Run k6
+        working-directory: tests/performance
+        run: |
+          mkdir -p results
+          if [ "${{ inputs.script }}" = "all" ]; then
+            scripts="smoke api-load auth-stress"
+          else
+            scripts="${{ inputs.script }}"
+          fi
+          status=0
+          for s in $scripts; do
+            k6 run "$s.k6.js" || status=1
+          done
+          exit $status
+
+      - name: Upload k6 summaries
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-results
+          path: |
+            tests/performance/results/
+            server.log

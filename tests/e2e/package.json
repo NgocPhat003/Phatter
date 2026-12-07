@@ -1,0 +1,23 @@
+{
+  "name": "@project-phatter/e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright OOP E2E, mobile-viewport and API automation suite for Phatter",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:ci": "playwright test --project=api --project=chromium-desktop --project=mobile-chrome",
+    "test:api": "playwright test --project=api",
+    "test:desktop": "playwright test --project=chromium-desktop",
+    "test:mobile": "playwright test --project=mobile-chrome",
+    "test:ui": "playwright test --ui",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1",
+    "@project-phatter/validation": "workspace:*",
+    "@types/node": "^22.20.2",
+    "typescript": "^7.0.2"
+  }
+}
