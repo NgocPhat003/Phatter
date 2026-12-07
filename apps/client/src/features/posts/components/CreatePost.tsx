@@ -83,6 +83,8 @@ export const CreatePost = ({
           value={content}
           onChange={(e) => setContent(e.target.value)}
           placeholder="What is happening?!"
+          aria-label="Post content"
+          data-testid="composer-input"
           rows={3}
         />
       </div>
@@ -112,6 +114,7 @@ export const CreatePost = ({
           type="submit"
           disabled={loading || !content.trim()}
           className={styles.publishBtn}
+          data-testid="composer-submit"
         >
           {loading ? (
             <Loader2 size={15} className={styles.spinIcon} />
@@ -123,7 +126,11 @@ export const CreatePost = ({
 
       </div>
 
-      {error && <p className={styles.errorMessage}>{error}</p>}
+      {error && (
+        <p className={styles.errorMessage} role="alert" data-testid="composer-error">
+          {error}
+        </p>
+      )}
     </form>
   );
 };

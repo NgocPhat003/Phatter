@@ -68,6 +68,7 @@ export const ConfirmModal = ({
             type="button"
             className={styles.cancelBtn}
             onClick={onCancel}
+            data-testid="confirm-modal-cancel"
             disabled={isLoading}
           >
             {cancelLabel}
@@ -76,6 +77,7 @@ export const ConfirmModal = ({
             type="button"
             className={`${styles.confirmBtn} ${danger ? styles.dangerBtn : ""}`}
             onClick={onConfirm}
+            data-testid="confirm-modal-confirm"
             disabled={isLoading}
           >
             {isLoading ? <Spinner size={16} /> : null}

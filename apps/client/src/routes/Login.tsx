@@ -143,7 +143,11 @@ export const Login = ({ onLoginSuccess }: LoginProps) => {
           </p>
         </div>
 
-        {error && <div className={styles.errorBanner}>{error}</div>}
+        {error && (
+          <div className={styles.errorBanner} role="alert" data-testid="auth-error">
+            {error}
+          </div>
+        )}
 
         {/* Social Access Section (GitHub & Google) */}
         <div className={styles.socialGroup}>
@@ -151,6 +155,7 @@ export const Login = ({ onLoginSuccess }: LoginProps) => {
             type="button"
             className={styles.socialBtn}
             onClick={() => handleSocialLogin("github")}
+            data-testid="oauth-github"
             disabled={isSubmitting}
           >
             {/* GitHub SVG */}
@@ -164,6 +169,7 @@ export const Login = ({ onLoginSuccess }: LoginProps) => {
             type="button"
             className={styles.socialBtn}
             onClick={() => handleSocialLogin("google")}
+            data-testid="oauth-google"
             disabled={isSubmitting}
           >
             {/* Google SVG */}
@@ -195,7 +201,12 @@ export const Login = ({ onLoginSuccess }: LoginProps) => {
 
         {/* Form: Sign In vs Sign Up */}
         {isRegisterMode ? (
-          <form className={styles.form} onSubmit={registerForm.handleSubmit(handleRegister)}>
+          <form
+            className={styles.form}
+            onSubmit={registerForm.handleSubmit(handleRegister)}
+            data-testid="register-form"
+            noValidate
+          >
             <div className={styles.fieldGroup}>
               <label className={styles.label}>Username</label>
               <input
@@ -292,7 +303,12 @@ export const Login = ({ onLoginSuccess }: LoginProps) => {
               )}
             </div>
 
-            <button type="submit" className={styles.signInBtn} disabled={isSubmitting}>
+            <button
+              type="submit"
+              className={styles.signInBtn}
+              disabled={isSubmitting}
+              data-testid="register-submit"
+            >
               {isSubmitting ? (
                 <Loader2 size={18} className={styles.spinIcon} />
               ) : (
@@ -302,7 +318,12 @@ export const Login = ({ onLoginSuccess }: LoginProps) => {
             </button>
           </form>
         ) : (
-          <form className={styles.form} onSubmit={loginForm.handleSubmit(handleSignIn)}>
+          <form
+            className={styles.form}
+            onSubmit={loginForm.handleSubmit(handleSignIn)}
+            data-testid="login-form"
+            noValidate
+          >
             <div className={styles.fieldGroup}>
               <label className={styles.label}>Username or Email</label>
               <input
@@ -351,7 +372,12 @@ export const Login = ({ onLoginSuccess }: LoginProps) => {
               )}
             </div>
 
-            <button type="submit" className={styles.signInBtn} disabled={isSubmitting}>
+            <button
+              type="submit"
+              className={styles.signInBtn}
+              disabled={isSubmitting}
+              data-testid="login-submit"
+            >
               {isSubmitting ? (
                 <Loader2 size={18} className={styles.spinIcon} />
               ) : (
@@ -370,6 +396,7 @@ export const Login = ({ onLoginSuccess }: LoginProps) => {
           type="button"
           className={styles.guestBtn}
           onClick={handleGuestBypass}
+          data-testid="guest-signin"
           disabled={isSubmitting}
         >
           {guestLoading ? (
@@ -386,6 +413,7 @@ export const Login = ({ onLoginSuccess }: LoginProps) => {
             type="button"
             className={styles.registerLink}
             onClick={toggleMode}
+            data-testid="auth-mode-toggle"
           >
             {isRegisterMode ? "Sign In" : "Register"}
           </button>
