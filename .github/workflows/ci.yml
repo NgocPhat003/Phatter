@@ -20,7 +20,8 @@ jobs:
   # ─── Layer 1: unit + mocked integration, lint, production build ──────────────
   unit-build:
     name: Unit & integration (Vitest) · lint · build
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, which Playwright 1.56 does not support.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +44,8 @@ jobs:
   # ─── Layer 2: real PostgreSQL integrity tests ────────────────────────────────
   db-tests:
     name: SQL integrity (PostgreSQL 16)
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, which Playwright 1.56 does not support.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     services:
       postgres:
@@ -77,7 +79,8 @@ jobs:
   # ─── Layer 3: Playwright API + E2E (desktop & mobile) against a local stack ──
   e2e:
     name: Playwright (API · Chromium desktop · Mobile Chrome)
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, which Playwright 1.56 does not support.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
       postgres:

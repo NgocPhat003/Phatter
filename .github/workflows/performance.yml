@@ -16,7 +16,8 @@ permissions:
 
 jobs:
   k6:
-    runs-on: ubuntu-latest
+    # Pinned to match ci.yml (ubuntu-latest moved to 26.04; pin OS upgrades deliberately).
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
       postgres:

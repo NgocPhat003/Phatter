@@ -536,7 +536,7 @@ concurrency:
 
 ```yaml
 unit-build:
-  runs-on: ubuntu-latest                 # the runner VM
+  runs-on: ubuntu-24.04                  # the runner VM (pinned: see note below)
   steps:
     - uses: actions/checkout@v4          # download our code onto the VM
     - uses: pnpm/action-setup@v4         # install pnpm (version from package.json)
@@ -551,6 +551,8 @@ unit-build:
 ```
 
 If any step fails, the job stops and turns red ❌.
+
+> **Why `ubuntu-24.04` and not `ubuntu-latest`?** `ubuntu-latest` is a moving label. When GitHub switched it to Ubuntu 26.04, our first CI run failed with *"Playwright does not support chromium on ubuntu26.04-x64"*. Pinning an exact version makes CI reproducible; you upgrade the OS deliberately, together with Playwright.
 
 ### Job 2: `db-tests` (a real database in CI)
 

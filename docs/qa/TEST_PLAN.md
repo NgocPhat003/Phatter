@@ -66,7 +66,7 @@ Phatter is a Twitter/X-style social app with cookie-based dual-token auth, real-
 | Environment | Client | API | Database | Used by |
 |---|---|---|---|---|
 | Local dev | Vite dev `:5173` | `tsx` `:3000` | local PostgreSQL | developers, ad-hoc E2E |
-| CI (GitHub Actions, `ubuntu-latest`) | `vite preview :4173` (production build) | `tsx` `:3000`, `NODE_ENV=test` | `postgres:16-alpine` service | unit, SQL, E2E |
+| CI (GitHub Actions, `ubuntu-24.04`, pinned) | `vite preview :4173` (production build) | `tsx` `:3000`, `NODE_ENV=test` | `postgres:16-alpine` service | unit, SQL, E2E |
 | Production | Vercel | Render (free tier) | Neon serverless Postgres | **not** a test target |
 
 Browser matrix: **Chromium Desktop** and **Mobile Chrome (Pixel 5)** in CI, plus **Firefox Desktop** configured for local cross-browser runs (`pnpm --filter @project-phatter/e2e test -- --project=firefox-desktop`).
