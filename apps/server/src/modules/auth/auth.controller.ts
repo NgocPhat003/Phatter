@@ -6,6 +6,7 @@ import { verifyRefreshToken, hashToken } from "../../shared/utils/jwt.util.js";
 import { issueTokens, clearTokenCookies } from "../../shared/utils/tokens.util.js";
 import { jwtConfig } from "../../shared/config/jwt.config.js";
 import { RegisterSchema, LoginSchema } from "@project-phatter/validation";
+import { isMockOAuthEnabled } from "../../shared/config/featureFlags.js";
 
 // Helper: Ensure a unique username for social logins
 const getUniqueUsername = async (desiredName: string): Promise<string> => {
@@ -226,6 +227,10 @@ export const initiateGithubAuth = (req: Request, res: Response) => {
   const clientId = process.env.GITHUB_CLIENT_ID;
 
   if (!clientId || clientId === "your_oauth_app_id") {
+    if (!isMockOAuthEnabled()) {
+      const clientOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173";
+      return res.redirect(`${clientOrigin}/?auth_error=${encodeURIComponent("GitHub sign-in is not configured")}`);
+    }
     return res.redirect(`/api/auth/mock-oauth?provider=github`);
   }
 
@@ -303,6 +308,10 @@ export const initiateGoogleAuth = (req: Request, res: Response) => {
   const clientId = process.env.GOOGLE_CLIENT_ID;
 
   if (!clientId || clientId === "your_google_client_id") {
+    if (!isMockOAuthEnabled()) {
+      const clientOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173";
+      return res.redirect(`${clientOrigin}/?auth_error=${encodeURIComponent("Google sign-in is not configured")}`);
+    }
     return res.redirect(`/api/auth/mock-oauth?provider=google`);
   }
 
