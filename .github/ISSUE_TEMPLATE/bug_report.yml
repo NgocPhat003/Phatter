@@ -1,0 +1,79 @@
+name: Bug report
+description: Log a defect found during testing or in production
+title: "[BUG] <module>: <short summary>"
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Lifecycle: **New → Triaged → In Progress → Fixed → Verified → Closed** (or Rejected / Deferred).
+        Don't paste secrets, tokens, cookies or personal data into this issue.
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      options: [Auth, Posts, Comments, Likes/Bookmarks, Follows, Messages (real-time), Notifications, Hashtags, Profiles, Gateway/Cold start, Database, CI/Infra, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity (impact)
+      options:
+        - S1 Critical — data loss, security breach, system down
+        - S2 Major — core feature broken, no workaround
+        - S3 Minor — feature impaired, workaround exists
+        - S4 Trivial — cosmetic
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority (urgency)
+      options: [P1 Immediate, P2 Next sprint, P3 Backlog]
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "local / CI / production · browser + version · viewport (desktop / Pixel 5)"
+    validations:
+      required: true
+  - type: textarea
+    id: preconditions
+    attributes:
+      label: Preconditions
+      placeholder: "e.g. two registered users with an existing conversation"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Screenshots, Playwright trace, server log excerpt, failing test ID (e.g. TC-E2E-MSG-01)
+  - type: input
+    id: test-case
+    attributes:
+      label: Linked test case / automated test
+      placeholder: "TC-API-AUTH-06 · tests/e2e/specs/api/api-contracts.spec.ts"

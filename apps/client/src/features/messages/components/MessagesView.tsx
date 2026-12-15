@@ -456,6 +456,8 @@ export const MessagesView = ({
                     isSelected ? styles.activeConversation : ""
                   }`}
                   onClick={() => setActivePartner(c.partner)}
+                  data-testid="conversation-item"
+                  data-username={c.partner.username}
                 >
                   <div className={styles.avatarContainer}>
                     {c.partner.profilePictureUrl ? (
@@ -590,6 +592,8 @@ export const MessagesView = ({
                   return (
                     <div
                       key={m.id}
+                      data-testid="message-bubble"
+                      data-self={isSelf ? "true" : "false"}
                       className={`${styles.messageRow} ${
                         isSelf ? styles.selfRow : styles.partnerRow
                       }`}
@@ -624,7 +628,7 @@ export const MessagesView = ({
 
               {/* Real-time Typing Bubble Indicator */}
               {isPartnerTyping && (
-                <div className={styles.typingRow}>
+                <div className={styles.typingRow} data-testid="typing-indicator">
                   <div className={styles.typingBubble}>
                     <div className={styles.typingDot} />
                     <div className={styles.typingDot} />
@@ -645,6 +649,8 @@ export const MessagesView = ({
                 type="text"
                 className={styles.inputField}
                 placeholder={`Message @${activePartner.username}...`}
+                aria-label={`Message ${activePartner.username}`}
+                data-testid="message-input"
                 value={inputText}
                 onChange={handleInputChange}
                 autoFocus
@@ -654,6 +660,7 @@ export const MessagesView = ({
                 className={styles.sendBtn}
                 disabled={!inputText.trim()}
                 aria-label="Send message"
+                data-testid="message-send"
               >
                 <Send size={18} />
               </button>

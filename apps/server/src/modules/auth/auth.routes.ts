@@ -13,6 +13,7 @@ import {
   mockOAuthLogin,
 } from "./auth.controller.js";
 import { requireAuth } from "../../shared/middleware/auth.middleware.js";
+import { isMockOAuthEnabled } from "../../shared/config/featureFlags.js";
 
 const router: Router = Router();
 
@@ -37,7 +38,11 @@ router.get("/google", initiateGoogleAuth);
 router.get("/google/callback", handleGoogleCallback);
 
 // Mock / Development Social Login (Instant testing without API keys)
-router.get("/mock-oauth", mockOAuthLogin);
+// Security: never exposed in production unless explicitly opted in via ENABLE_MOCK_OAUTH=true,
+// otherwise anyone could sign in as the shared demo OAuth accounts.
+if (isMockOAuthEnabled()) {
+  router.get("/mock-oauth", mockOAuthLogin);
+}
 
 // Current User & Logout
 router.get("/me", requireAuth, getCurrentUser);

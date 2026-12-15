@@ -5,7 +5,7 @@ import { verifyAuthToken } from "../../shared/utils/jwt.util.js";
 import { jwtConfig } from "../../shared/config/jwt.config.js";
 import { insertMessage, markConversationRead } from "./messages.db.js";
 import { SendMessageSchema } from "@project-phatter/validation";
-import { env } from "../../shared/config/env.js";
+import { corsOriginCallback } from "../../shared/config/cors.js";
 
 // Global reference to the Socket.io server instance
 let io: SocketIOServer | null = null;
@@ -49,16 +49,7 @@ function parseCookies(cookieHeader?: string): Record<string, string> {
 export function setupSocketServer(httpServer: HTTPServer): SocketIOServer {
   io = new SocketIOServer(httpServer, {
     cors: {
-      origin: (origin, callback) => {
-        if (!origin) return callback(null, true);
-        const isAllowed =
-          origin === env.CLIENT_ORIGIN ||
-          origin === "https://phatter-ngocphat003.vercel.app" ||
-          origin.endsWith(".vercel.app") ||
-          origin.includes("localhost") ||
-          origin.includes("127.0.0.1");
-        callback(null, isAllowed);
-      },
+      origin: corsOriginCallback,
       credentials: true,
     },
     pingInterval: 25000,

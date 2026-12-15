@@ -17,6 +17,9 @@ services:
         generateValue: true
       - key: CLIENT_ORIGIN
         sync: false
+      # Optional: comma-separated exact origins (e.g. Vercel preview URLs) trusted for CORS
+      - key: CORS_EXTRA_ORIGINS
+        sync: false
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
       - key: CLOUDINARY_API_KEY

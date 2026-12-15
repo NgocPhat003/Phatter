@@ -16,7 +16,7 @@ import followsRoutes from "./modules/follows/follows.routes.js";
 import messagesRoutes from "./modules/messages/messages.routes.js";
 import bookmarksRoutes from "./modules/bookmarks/bookmarks.routes.js";
 import notificationsRoutes from "./modules/notifications/notifications.routes.js";
-import { env } from "./shared/config/env.js";
+import { corsOriginCallback } from "./shared/config/cors.js";
 import { errorHandler } from "./shared/middleware/errorHandler.js";
 
 /**
@@ -32,23 +32,8 @@ app.set("trust proxy", 1);
 // Core middleware
 app.use(
   cors({
-    origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps, curl, or server-to-server)
-      if (!origin) return callback(null, true);
-
-      const isAllowed =
-        origin === env.CLIENT_ORIGIN ||
-        origin === "https://phatter-ngocphat003.vercel.app" ||
-        origin.endsWith(".vercel.app") ||
-        origin.includes("localhost") ||
-        origin.includes("127.0.0.1");
-
-      if (isAllowed) {
-        callback(null, true);
-      } else {
-        callback(new Error(`CORS origin not allowed: ${origin}`));
-      }
-    },
+    // Strict exact-match allowlist (see shared/config/cors.ts)
+    origin: corsOriginCallback,
     credentials: true,
   })
 );

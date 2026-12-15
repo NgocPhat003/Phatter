@@ -59,6 +59,28 @@ describe("jwt.util", () => {
     });
   });
 
+  describe("Token uniqueness (regression BUG-006)", () => {
+    it("issues distinct refresh tokens (and hashes) for the same user within the same second", () => {
+      const payload = { userId: "usr_same_second", isGuestSandbox: false };
+      const first = signRefreshToken(payload);
+      const second = signRefreshToken(payload);
+
+      expect(first).not.toBe(second);
+      expect(hashToken(first)).not.toBe(hashToken(second));
+    });
+
+    it("embeds a unique jti claim in access and refresh tokens", () => {
+      const payload = { userId: "usr_jti", isGuestSandbox: false };
+      const a1 = verifyAccessToken(signAccessToken(payload)) as unknown as { jti?: string };
+      const a2 = verifyAccessToken(signAccessToken(payload)) as unknown as { jti?: string };
+      const r1 = verifyRefreshToken(signRefreshToken(payload)) as unknown as { jti?: string };
+
+      expect(a1.jti).toMatch(/^[0-9a-f-]{36}$/);
+      expect(a1.jti).not.toBe(a2.jti);
+      expect(r1.jti).toMatch(/^[0-9a-f-]{36}$/);
+    });
+  });
+
   describe("hashToken (SHA-256)", () => {
     it("produces a deterministic 64-character SHA-256 hex digest", () => {
       const rawToken = "header.payload.signature";

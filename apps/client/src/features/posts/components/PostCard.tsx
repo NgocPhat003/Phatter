@@ -156,7 +156,7 @@ export const PostCard = ({
   });
 
   return (
-    <article className={styles.card}>
+    <article className={styles.card} data-testid="post-card" data-post-id={post.id}>
       <header className={styles.header}>
         <div
           className={`${styles.avatar} ${post.author?.username ? styles.clickable : ""}`}
@@ -196,13 +196,15 @@ export const PostCard = ({
             onClick={handleDeletePost}
             disabled={isDeleting}
             title="Delete post"
+            aria-label="Delete post"
+            data-testid="post-delete"
           >
             <Trash2 size={16} />
           </button>
         )}
       </header>
 
-      <p className={styles.bodyText}>
+      <p className={styles.bodyText} data-testid="post-content">
         {post.content.split(/(#[a-zA-Z0-9_]+)/g).map((part, index) => {
           if (part.startsWith("#") && part.length > 1) {
             return (
@@ -236,6 +238,9 @@ export const PostCard = ({
           type="button"
           onClick={handleToggleLike}
           disabled={isLiking}
+          aria-label={isLiked ? "Unlike post" : "Like post"}
+          aria-pressed={isLiked}
+          data-testid="post-like"
           className={`${styles.actionBtn} ${isLiked ? styles.liked : ""}`}
         >
           <Heart size={16} fill={isLiked ? "currentColor" : "none"} />
@@ -244,6 +249,9 @@ export const PostCard = ({
         <button
           type="button"
           onClick={handleToggleComments}
+          aria-label="Toggle comments"
+          aria-expanded={showComments}
+          data-testid="post-comments"
           className={`${styles.actionBtn} ${showComments ? styles.commentsActive : ""}`}
         >
           <MessageCircle size={16} fill={showComments ? "currentColor" : "none"} />
@@ -255,6 +263,8 @@ export const PostCard = ({
           disabled={isBookmarking}
           className={`${styles.actionBtn} ${isBookmarked ? styles.bookmarked : ""}`}
           title={isBookmarked ? "Remove bookmark" : "Save post to bookmarks"}
+          aria-pressed={isBookmarked}
+          data-testid="post-bookmark"
         >
           <Bookmark size={16} fill={isBookmarked ? "currentColor" : "none"} />
           <span>{isBookmarked ? "Saved" : "Save"}</span>

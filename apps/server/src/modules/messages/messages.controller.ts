@@ -7,7 +7,7 @@ import {
   insertMessage,
   markConversationRead,
 } from "./messages.db.js";
-import { getOnlineUserIds } from "./messages.socket.js";
+import { getOnlineUserIds, getSocketIO } from "./messages.socket.js";
 import { SendMessageSchema } from "@project-phatter/validation";
 
 /**
@@ -145,6 +145,18 @@ export const sendMessageHttp = async (req: Request, res: Response) => {
 
     const messageId = `msg_${crypto.randomUUID()}`;
     const saved = await insertMessage(messageId, currentUserId, partnerId, content);
+
+    // BUG-009: the client falls back to this HTTP route while its socket is (re)connecting.
+    // Deliver to the receiver's private room exactly like the socket path does, otherwise
+    // messages sent during a reconnect window only appear for the receiver after a reload.
+    getSocketIO()?.to(partnerId).emit("new_message", {
+      id: saved.id,
+      senderId: saved.senderId,
+      receiverId: saved.receiverId,
+      content: saved.content,
+      createdAt: saved.createdAt,
+      isRead: saved.isRead,
+    });
 
     res.status(201).json({
       status: "success",

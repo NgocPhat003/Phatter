@@ -44,7 +44,11 @@ export function connectSocket(): Socket {
     socket.on("disconnect", (reason) => {
       console.log("[Socket.io]: Disconnected:", reason);
     });
-  } else if (!socket.connected) {
+  } else if (!socket.connected && !socket.active) {
+    // BUG-010: only reconnect a socket that is fully idle. Calling connect() while the
+    // first handshake is still in flight (socket.active === true) sends a second CONNECT
+    // packet on the same engine; the server treats that as an invalid state and force-closes
+    // the transport, dropping any real-time events emitted during the reconnect gap.
     socket.connect();
   }
 
